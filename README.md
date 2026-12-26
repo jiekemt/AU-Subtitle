@@ -36,7 +36,8 @@
 模型包包含：Qwen3-ASR 0.6B Q8、SenseVoice-Small Q8、SPX Aligner，以及自包含 Python 3.11（PyTorch 2.9.1+cu128）与 `crispasr` 推理库（`asr_engine/`）。
 
 - 模型包目录必须放在**纯英文路径**下（路径含中文会导致底层 `crispasr.dll` 读取失败）。
-- 模型包体积约 4.9 GB，超过 GitHub Release 单文件 2 GB 上限，因此本仓库 Release 不提供单文件打包下载。你可以通过作者提供的其他分发渠道获取 `Speech-Model-Pack`，或按下方「模型包目录结构」自行组装。
+- **模型包下载（7z 分卷）**：[Release · Speech-Model-Pack v1（AU / PR 通用）](https://github.com/jiekemt/AU-Subtitle/releases/tag/model-pack-v1)。因 GitHub Release 单文件上限为 2 GB，模型包用 7z 分成了 3 卷：`Speech-Model-Pack.7z.001`、`Speech-Model-Pack.7z.002`、`Speech-Model-Pack.7z.003`（附 `SHA256SUMS.txt`）。
+- 解压方法：把 3 个 `.7z.00x` 分卷下载到**同一文件夹**，用 7-Zip（或新版 WinRAR / Bandizip）打开 `.001` 解压。解压后得到 `Speech-Model-Pack` 文件夹。
 
 在面板顶部的模型包目录栏点「浏览」选中 `Speech-Model-Pack` 根目录，点「检测模型包」，确认全部就绪即可。顶部「识别模型」下拉可切换 `Qwen3-ASR 0.6B Q8` 与 `SenseVoice Small Q8`；主界面「预热对齐模型」按钮可提前加载 SPX 常驻服务（10 分钟空闲自动退出），按钮变绿即表示已就绪。
 
