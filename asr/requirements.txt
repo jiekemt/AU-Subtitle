@@ -1,0 +1,5 @@
+# gguf 引擎（Qwen3-ASR）用的运行时
+# crispasr 是本地 wheel（约 780MB），不在 PyPI，用下面的命令装：
+#   pip install --no-index --no-deps 路径\crispasr-0.8.50+cuda-py3-none-win_amd64.whl
+numpy>=1.26
+soundfile>=0.13

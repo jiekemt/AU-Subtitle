@@ -1,0 +1,658 @@
+:root {
+  --bg: #1e1f22;
+  --panel: #26272b;
+  --line: #35363b;
+  --fg: #d8d9dd;
+  --dim: #8b8d94;
+  --accent: #4a9eff;
+  --ok: #43c17a;
+  --err: #ff6b6b;
+  --warn: #e2b341;
+}
+
+* { box-sizing: border-box; }
+
+/* 滚动条：AU 原生那种没有两端箭头的细灰条（列表 / 日志 / 设置页都吃这条规则）。
+   槽位必须是「透明」而不是某个颜色：列表底色是 --panel(#26272b)、日志底色是
+   --bg(#1e1f22)，写死任何一种都会在那块地方留一条深色衬底（实测列表右侧一条黑边）。
+   透明之后槽位直接透出所在容器的底色，看起来就是和旁边一样的灰。 */
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #45474d;
+  border: 2px solid transparent;   /* 内缩，滑块看起来只有 8px 宽；透明边框同样透出容器底色 */
+  background-clip: padding-box;
+  border-radius: 6px;
+  min-height: 30px;
+}
+::-webkit-scrollbar-thumb:hover { background: #565961; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:active { background: #64676f; background-clip: padding-box; }
+::-webkit-scrollbar-corner { background: transparent; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  font: 12px/1.5 "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  overflow: hidden;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  padding: 10px;
+  gap: 8px;
+  /* 页面四周那圈 10px 留白原来是 --bg(#1e1f22)，比卡片(--panel #26272b)深两个色阶，
+     贴着列表/日志的滚动条看就是一条深色衬底。改成跟卡片同一个灰，留白就看不出来了。 */
+  background: var(--panel);
+}
+
+header .title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .2px;
+}
+
+header .title .ver {
+  color: var(--dim);
+  font-weight: 400;
+  font-size: 11px;
+}
+
+header .host {
+  color: var(--dim);
+  font-size: 11px;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+section.doc {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+section.doc .row {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  font-size: 11px;
+  min-width: 0;
+}
+
+section.doc .row b {
+  color: var(--dim);
+  font-weight: 400;
+  flex: 0 0 30px;
+}
+
+section.doc .row span {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+section.settings {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: 11px;
+  color: var(--dim);
+}
+
+section.settings label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+section.settings label.script {
+  flex: 1 1 140px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+section.settings label.script input {
+  flex: 1 1 70px;
+  width: auto;
+  min-width: 56px;
+}
+
+section.settings .inline-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+section.settings .inline-tools button {
+  font-size: 11px;
+  padding: 2px 7px;
+}
+
+section.settings select,
+section.settings input {
+  background: var(--panel);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 2px 4px;
+  font-size: 11px;
+  font-family: inherit;
+}
+
+section.settings input {
+  width: 46px;
+}
+
+/* 吸附半径是小数（0.45），46px 会把末位挤掉，单给宽一点 */
+section.settings #inpSnapWin {
+  width: 64px;
+}
+
+/* 静音/吸附阈值带负号（-48 / -38），46px 会挤掉一位 */
+section.settings #inpNoiseDb,
+section.settings #inpSnapDb {
+  width: 58px;
+}
+
+/* 主面板第一行只放「语言 + 两个阈值」，标准文稿单独占一行，避免路径被挤没 */
+section.settings label.script {
+  flex: 1 1 100%;
+}
+
+section.settings label.db {
+  white-space: nowrap;
+}
+
+section.actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+section.actions.tools {
+  gap: 5px;
+}
+
+section.actions.tools button {
+  font-size: 11px;
+  padding: 3px 8px;
+}
+
+button {
+  background: var(--panel);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: #fff;
+}
+
+button:disabled {
+  opacity: .45;
+  cursor: default;
+}
+
+button.primary {
+  border-color: var(--accent);
+  color: #cfe3ff;
+}
+
+button.mini {
+  padding: 1px 6px;
+  font-size: 11px;
+}
+
+section.status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--dim);
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--dim);
+  flex: 0 0 auto;
+}
+
+.dot.ok { background: var(--ok); }
+.dot.err { background: var(--err); }
+.dot.busy { background: var(--accent); }
+.dot.warn { background: var(--warn); }
+
+section.list {
+  flex: 1 1 auto;
+  min-height: 260px;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.list-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 4px 8px;
+  font-size: 11px;
+  color: var(--dim);
+  border-bottom: 1px solid var(--line);
+}
+
+.list-head .hint {
+  opacity: .7;
+}
+
+.list-head .tools {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.segs {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 2px 0;
+}
+
+.segs .empty {
+  padding: 12px 8px;
+  color: var(--dim);
+  font-size: 11px;
+}
+
+.seg {
+  display: grid;
+  grid-template-columns: 58px 1fr 14px;
+  gap: 6px;
+  padding: 5px 6px 5px 8px;
+  cursor: pointer;
+  user-select: none;          /* 双击用来跳转，别再顺手把文字选蓝 */
+  border-left: 2px solid transparent;
+}
+
+.seg .del {
+  color: #6b6d75;
+  font-size: 13px;
+  line-height: 1.1;
+  text-align: center;
+  border-radius: 3px;
+  visibility: hidden;
+}
+
+.seg:hover .del {
+  visibility: visible;
+}
+
+.seg .del:hover {
+  color: #fff;
+  background: #c0392b;
+}
+
+.seg.gone {
+  opacity: .35;
+  text-decoration: line-through;
+}
+
+/* 悬停：给外侧色条（选中行悬停时也一样给，用来提示"鼠标在这里"） */
+.seg:hover {
+  background: #2f3035;
+  border-left-color: #4a9eff;
+}
+
+/* 选中：这里不再画外侧色条，常态只靠 .seg-cursor 的内侧条（见文件末尾） */
+.seg.active {
+  background: #24405e;
+}
+
+.seg.active .t {
+  color: #8d949d;
+}
+
+/* 鼠标悬停时按条目种类给左边色条：普通句=蓝、重复补录=红、气口=黄 */
+.seg.dup:hover { border-left-color: #ff5252; }
+.seg.breath:hover { border-left-color: #e2c25c; }
+
+.seg .t {
+  color: #6d747d;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+}
+
+.seg .x {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 行内改名（双击正文）：撑满正文列，不改变行高 */
+.seg .x input.rename {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  color: #f2f3f5;
+  background: #101215;
+  border: 1px solid var(--accent, #3a86ff);
+  border-radius: 3px;
+  padding: 0 4px;
+  height: 18px;
+  line-height: 16px;
+  outline: none;
+}
+
+section.output {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+  max-height: 108px;
+}
+
+.output-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 3px 8px;
+  font-size: 11px;
+  color: var(--dim);
+  border-bottom: 1px solid var(--line);
+}
+
+#out {
+  margin: 0;
+  padding: 6px 8px;
+  overflow: auto;
+  font: 11px/1.45 "Consolas", "Courier New", monospace;
+  white-space: pre-wrap;
+  word-break: break-all;
+  color: #c8c9cf;
+  max-height: 84px;
+}
+
+.seg.dup .t {
+  color: #6d747d;
+}
+
+.seg.dup .x {
+  color: #ff5252;
+}
+
+.seg.dup.active {
+  background: #4a1c1c;
+}
+
+.hidden {
+  display: none !important;
+}
+
+button.warn {
+  border-color: var(--warn);
+  color: #ffd98a;
+}
+
+.list-hint {
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: #6f7a86;
+  padding: 2px 8px 4px;
+}
+
+.seg .dupbadge {
+  display: inline-block;
+  margin-left: 3px;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: #b3312f;
+  color: #fff;
+  font-size: 9.5px;
+  line-height: 12px;
+  cursor: pointer;
+}
+
+button.mini.dirty {
+  background: #2f6fb3;
+  border-color: #4a8fd8;
+  color: #fff;
+}
+
+button.mini:disabled {
+  opacity: 0.45;
+  cursor: default;
+  background: transparent;
+  border-color: var(--line);
+  color: var(--dim);
+}
+
+/* 气口行（与字幕行同列表，按时间穿插） */
+.seg.breath { opacity: 0.92; }
+.seg.breath .t { color: #6d747d; }
+.seg.breath .x { color: #e2c25c; }
+.seg.breath:hover { background: #262b31; }
+/* 选中气口时用它自己的颜色，而不是默认蓝框 */
+.seg.breath.active {
+  background: #38301c;
+  opacity: 1;
+}
+
+/* 待剪：气口也要跟着变暗（否则上面的 opacity 会压掉 .gone） */
+.seg.breath.gone { opacity: 0.35; }
+.seg.breath.gone .x { color: #6c7178; }
+
+/* ===== 标题行 + 设置页（v0.26） ===== */
+header .title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+header .title-row .mini {
+  flex: 0 0 auto;
+}
+
+.page {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--bg);
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  overflow: hidden;
+}
+
+.page.on {
+  display: flex;
+}
+
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.page-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.page-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 2px;
+}
+
+.page-body section.settings {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px;
+}
+
+.page-body section.settings label {
+  justify-content: flex-start;
+}
+
+.page-body section.settings label.chk {
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.group-title {
+  font-size: 11px;
+  color: var(--fg);
+  font-weight: 600;
+  letter-spacing: .3px;
+  margin-bottom: 2px;
+}
+
+.group-title:not(:first-child) {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.page-foot {
+  font-size: 11px;
+  color: var(--dim);
+  padding: 2px 2px 6px;
+}
+
+/* 面板窄的时候不要横向撑破（否则右对齐的按钮会被推到可视区外） */
+body { overflow-x: hidden; }
+header, section { min-width: 0; }
+
+/* 当前行指示器：绝对定位在列表内容里，随内容一起滚动，靠 top/height 过渡平移 */
+.segs { position: relative; }
+.seg-cursor {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  height: 0;
+  top: 0;
+  border-left: 2px solid #4a9eff;
+  background: rgba(74, 158, 255, .13);
+  border-radius: 3px;
+  pointer-events: none;
+  opacity: 0;
+  transition: top .18s cubic-bezier(.25, .8, .35, 1),
+              height .18s cubic-bezier(.25, .8, .35, 1),
+              opacity .12s linear;
+  z-index: 0;
+}
+.seg, .empty { position: relative; z-index: 1; }
+.seg.active { background: transparent; }
+.seg.dup.active,
+.seg.breath.active { background: transparent; }
+.seg.active .t { color: #cfe3ff; }
+/* 指示器配色跟随条目种类（颜色过渡平滑） */
+.seg-cursor {
+  transition: top .18s cubic-bezier(.25, .8, .35, 1),
+              height .18s cubic-bezier(.25, .8, .35, 1),
+              opacity .12s linear,
+              background-color .18s linear,
+              border-left-color .18s linear;
+}
+.seg-cursor.cur-line { border-left-color: #4a9eff; background: rgba(74, 158, 255, .13); }
+.seg-cursor.cur-dup { border-left-color: #ff5252; background: rgba(255, 82, 82, .14); }
+.seg-cursor.cur-breath { border-left-color: #e2c25c; background: rgba(226, 194, 92, .14); }
+
+/* 模型目录组：每行 = 标签 + 撑满的输入框 + 浏览按钮 */
+.page-body section.settings.paths .path-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+.page-body section.settings.paths .path-label {
+  flex: 0 0 auto;
+  min-width: 68px;
+  white-space: nowrap;
+}
+.page-body section.settings.paths .path-row input {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+}
+.page-body section.settings.paths .path-row .pick {
+  flex: 0 0 auto;
+  font-size: 11px;
+  padding: 2px 7px;
+}
+.page-body section.settings.paths .path-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.path-hint { font-size: 11px; color: var(--dim); }
+.path-hint.ok { color: var(--ok); }
+.path-hint.bad { color: var(--err); }
+
+/* AI 纠错组：设置页是纵向 flex，这里必须横向撑满、高度自适应 */
+section.settings.ai label,
+section.settings.ai label.chk {
+  flex: 0 0 auto;
+  width: 100%;
+  justify-content: flex-start;
+}
+
+section.settings.ai label.chk {
+  justify-content: space-between;
+}
+
+section.settings.ai label input {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+}
+/* SPX warm button state */
+#btnWarmSpx.spx-warm-on { background: rgba(46,160,67,0.22) !important; border-color: #3fb950 !important; color: #3fb950 !important; font-weight: 600; }
+#btnWarmSpx.spx-warming { background: rgba(210,153,34,0.20) !important; border-color: #d29922 !important; color: #d29922 !important; font-weight: 600; }

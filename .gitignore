@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.pyo
+*.log
+*.tmp
+*.part
+out/
+.DS_Store
+Thumbs.db
+settings.json
+panel/js/root.js

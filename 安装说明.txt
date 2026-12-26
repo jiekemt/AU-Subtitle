@@ -1,0 +1,32 @@
+﻿AU 字幕助手 1.4.0 安装与使用说明（三模型外置包 + Junction 安装版）
+====================================================================
+
+【包含内容】
+  纯代码插件：panel/（CEP 面板，含 CSXS、js、jsx、css）、asr/（转写与 SPX 对齐）、
+  overlay/（字幕条等辅助脚本）以及 install / uninstall 脚本。
+  本压缩包【不包含】个人配置 settings.json（不含任何 API Key、个人参数或本机路径），
+  也不包含内置 Python 运行时与模型，全部识别能力由外置「语音识别模型包」提供。
+
+【安装步骤】
+  1. 把本压缩包解压到【纯英文路径】，例如 C:\Adobe\AU-Subtitle-1.4.0 或 D:\Tools\AU-Subtitle-1.4.0
+     （路径中尽量不要含中文，以免底层库或脚本编码异常）。
+  2. 完全退出 Adobe Audition。
+  3. 双击目录里的 install.bat（或以 PowerShell 运行 install.ps1）。
+     安装器会自动完成：
+       - 生成 panel\js\root.js（记录你的安装目录）；
+       - 开启 CEP 调试模式（CSXS.9 ~ CSXS.28）；
+       - 在 %APPDATA%\Adobe\CEP\extensions\com.dsh.ausubtitle 建立 Junction 目录联接，
+         直接指向你解压目录里的 panel\ 文件夹（不是复制文件，以后改 panel 源码直接生效）。
+
+【接入语音识别模型包】
+  1. 先将 Speech-Model-Pack.zip 解压到【纯英文路径】，例如 C:\Speech-Model-Pack 或 C:\Adobe\Speech-Model-Pack。
+     模型包目录及路径必须是纯英文 ASCII，否则 crispasr 底层无法加载模型。
+  2. 重启 Audition，菜单「窗口 > 扩展 > AU 字幕助手」。
+  3. 在面板模型目录栏点「浏览」选中 Speech-Model-Pack 目录（或粘贴路径），点「检测模型包」，
+     确认 Python、crispasr、Qwen3-ASR、SenseVoice、SPX 全部就绪。
+  4. 顶部「识别模型」可切换 Qwen3-ASR 0.6B Q8（专名更准）与 SenseVoice Small Q8（极快）。
+     勾选「强制 CPU 推理」时，ASR 与 SPX 都走 CPU；否则自动优先使用 NVIDIA GPU（CUDA 12.8）。
+
+【卸载】
+  双击 uninstall.bat，只会删除 CEP 目录下的 Junction 链接，不会删除你的源码文件夹。
+  若需 AI 校对，请在面板 AI 设置里自行填入你自己的 API Key（本包不附带任何密钥）。

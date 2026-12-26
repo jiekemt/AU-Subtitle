@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>AU 字幕助手</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <div class="title-row">
+      <div class="title">AU 字幕助手 <span class="ver">v1.4.0</span></div>
+      <button id="btnSettings" class="mini" title="打开设置（忠实分段、气口、跟随播放、起点校正等）">设置</button>
+    </div>
+    <div id="host" class="host">正在读取主机信息…</div>
+  </header>
+
+  <section class="doc">
+    <div class="row"><b>文件</b><span id="docName">—</span></div>
+    <div class="row"><b>时长</b><span id="docDur">—</span></div>
+    <div class="row"><b>标记</b><span id="docMarkers">—</span></div>
+  </section>
+
+  <section class="settings">
+    <label>识别模型
+      <select id="selEngine" title="两个模型都在外置「语音识别模型包」内；字级时间统一由 SPX Aligner 对齐">
+        <option value="qwen3">Qwen3-ASR 0.6B Q8（默认，专名更准）</option>
+        <option value="sensevoice">SenseVoice Small Q8（极速，专名略弱）</option>
+      </select>
+    </label>
+    <label>语言
+      <select id="selLang">
+        <option value="zh">中文</option>
+        <option value="en">English</option>
+        <option value="ja">日本語</option>
+        <option value="auto">自动</option>
+      </select>
+    </label>
+    <label class="db" title="静音阈值（dBFS）：低于它的声音算静音，决定「按静音分段」从哪里切开。录音越安静就填越低（例如 -55），底噪大就往上调（例如 -40）。范围 -99 到 -10，默认 -48。">静音
+      <input id="inpNoiseDb" type="number" min="-99" max="-10" step="1" value="-48"> dB
+    </label>
+    <label class="db" title="吸附交界阈值（dBFS）：时间戳吸附时用它判断「有声 / 静音」的交界，和上面的静音阈值互不影响。想让句子收得更紧就把数值调高（例如 -34），想更宽松就调低（例如 -42）。范围 -99 到 -10，默认 -38。">音频
+      <input id="inpSnapDb" type="number" min="-99" max="-10" step="1" value="-38"> dB
+    </label>
+    <label class="db" title="识别前按句子间的静音切段：每段最长多少秒。切点落在静音里，避免引擎内部按固定 120 秒硬切把一句话切开（切开后字级时间会错乱、出现「进」「去」这种碎句）。默认 60，建议 30–90。">切分
+      <input id="inpSplit" type="number" min="20" max="300" step="5" value="60"> 秒
+    </label>
+    <label class="script" title="导入标准文稿自动纠错：识别后会把读错的字按文稿改回正确写法，只改字不动时间戳；留空则不校正。">标准文稿
+      <input id="inpScript" type="text" placeholder=".docx/.txt，可留空">
+    </label>
+    <span class="inline-tools">
+      <button id="btnOut" class="mini" title="打开插件输出目录（识别结果、备份、设置都在这里）">输出目录</button>
+      <button id="btnReload" class="mini" title="重新加载面板（改了界面或脚本后用它，不用关 Audition）">重载面板</button>
+    </span>
+  </section>
+
+  <section class="actions">
+    <button id="btnASR" class="primary">识别当前文件</button>
+    <button id="btnAI" disabled title="先在上面「标准文稿」里填一份 .docx/.txt —— AI 纠错要靠它逐字对比找错字">AI 纠错</button>
+    <button id="btnClear">清除字幕标记</button>
+    <button id="btnRestore" title="从 AU 时间轴上已有的 [S]/[R] 标记把字幕列表读回来（识别前先清过标记、或想找回上一次的结果时用）。时间轴上一条标记都没有时退回上一次的面板快照，并把快照里的句子重新写回 AU 的时间轴。">恢复字幕标记</button>
+    <button id="btnWarmSpx" title="提前把 SPX 对齐模型加载到后台常驻（10 分钟无识别自动退出），识别时不用再等模型冷启动。勾选「强制 CPU 推理」时预热 CPU 实例。">预热对齐模型</button>
+  </section>
+
+
+  <section class="status">
+    <span id="dot" class="dot"></span>
+    <span id="status">就绪</span>
+  </section>
+
+  <section class="list">
+    <div class="list-head">
+      <span>列表 <span id="segCount">0</span></span>
+      <span class="tools">
+        <button id="btnCut" class="mini">执行裁剪</button>
+        <button id="btnMarkD" class="mini">全选重复句</button>
+        <button id="btnMarkB" class="mini">全选气口</button>
+        </span>
+    </div>
+    <div class="list-hint">单击选中 · 双击跳转/重命名 · R 切换标红 · X 标记待剪</div>
+    <div id="segs" class="segs">
+      <div class="empty">还没有字幕。先点「识别当前文件」。</div>
+    </div>
+  </section>
+
+  <section class="output">
+    <div class="output-head">
+      <span>日志</span>
+      <button id="btnCopy" class="mini">复制</button>
+    </div>
+    <pre id="out">就绪。</pre>
+  </section>
+
+  <!-- ======== 设置页 ======== -->
+  <div id="pageSettings" class="page">
+    <div class="page-head">
+      <span class="page-title">设置</span>
+      <button id="btnBack" class="mini">返回</button>
+    </div>
+
+    <div class="page-body">
+      <section class="settings">
+        <div class="group-title">识别</div>
+        <label class="chk" title="按静音切分（每段不超过「切分」秒），段内再把句子之间的气口拆开：重录、口误的每一遍各自成段、各带时间戳。两种引擎都生效。关掉就整段一次识别（长音频会碰到引擎 120 秒硬上限）。">忠实分段
+          <input id="chkSeg" type="checkbox" checked>
+        </label>
+        <label title="重复补录判定：两句至少要重合多少字才算重复（2-20）。调小标得更狠，调大只标最像的。另外「前一句正好是后一句的开头、中间又停了一下」也算起头重录——那种第一遍也会标红。">重复判定
+          <input id="inpDup" type="number" min="2" max="20" value="4"> 字
+        </label>
+        <label title="每行最多多少字（只数内容字，标点不算）；超出后按标点和停顿断行。只有 ，。；？！… 算断点。">每行最多
+          <input id="inpChars" type="number" min="8" max="40" value="20"> 字
+        </label>
+        <label title="单行绝对最大字数：一句话里一直没标点/停顿时最多长到这里，再长强制换行。不能小于「每行最多」。">硬上限
+          <input id="inpHard" type="number" min="8" max="60" value="34"> 字
+        </label>
+        <label class="chk" title="识别完成后，把每句的时间戳头尾吸附到最近的「有声/静音」交界处：句头少覆盖前一句的尾巴、句尾不拖静音。句子之间不会叠加；气口会让位给字幕。">时间戳吸附静音边界
+          <input id="chkSnap" type="checkbox" checked>
+        </label>
+        <label title="吸附半径（秒）：允许把句头/句尾最多移动多远去找静音边界。调小更保守（只修小偏差），调大能把拖长的句尾收回来，但极端情况可能吸到相邻的气口上。0.1-1.5，默认 0.45。">吸附半径
+          <input id="inpSnapWin" type="number" min="0.1" max="1.5" step="0.05" value="0.45"> 秒
+        </label>
+        <label class="chk" title="勾上后 gguf 识别与 SPX 对齐都强制用 CPU（不占显存）；不勾时 SPX 有 CUDA 显卡就走显卡、无显卡自动走 CPU。">强制 CPU 推理（gguf / SPX）
+          <input id="chkCpu" type="checkbox">
+        </label>
+        <label class="chk" title="识别时顺便标出气口（黄色 track），方便找剪辑点；关掉则不检测气口。">标注气口
+          <input id="chkBreathe" type="checkbox" checked>
+        </label>
+      </section>
+
+      <section class="settings">
+        <div class="group-title">同步</div>
+        <label title="多久比对一次 AU 的标记指纹（决定在 AU 里剪完/撤销后，列表多快跟上）。默认 220 ms；调小跟得更快、更占 CPU，调大更省。100-2000 ms。">同步周期
+          <input id="inpSyncMs" type="number" min="100" max="2000" step="20" value="220"> ms
+        </label>
+      </section>
+
+      <section class="settings">
+        <div class="group-title">显示</div>
+        <label class="chk" title="AU 播放时，列表自动高亮当前播放到的那一条并滚动到可见位置。">跟随播放
+          <input id="chkFollow" type="checkbox" checked>
+        </label>
+        <label title="如果发现字幕整体偏早/偏晚，用正负秒数微调；实测 qwen 无系统性偏移，默认 0。">起点校正
+          <input id="inpOffset" type="number" step="0.01" value="0"> 秒
+        </label>
+        <label title="跟随播放时列表滚动的动画时长；越大越柔和，越小越跟手。">滚动时长
+          <input id="inpScroll" type="number" min="80" max="1500" step="20" value="420"> ms
+        </label>
+      </section>
+
+      <section class="settings">
+        <div class="group-title">书签条(压在时间轴窗口顶端)</div>
+        <label class="chk" title="在 AU 时间轴的标记行上浮一条书签条：按时间显示列表里的每一句、气口（重复补录的句子标红），跟着播放、缩放、滚动自动对齐。单击条上的任一块即可跳到该处并选中对应条目。">
+          启用书签条
+          <input id="chkBar" type="checkbox">
+        </label>
+        <label title="书签条上的字号（dip）。条高按字号自动算；块太窄时只画色块，不画文字。">
+          字号
+          <input id="inpBarFont" type="number" min="8" max="20" step="1" value="14"> dip
+        </label>
+        <label title="书签条底板不透明度（%）：越小越能透出 AU 原来的概览条和网格。">
+          底板透明度
+          <input id="inpBarAlpha" type="number" min="0" max="100" step="2" value="0"> %
+        </label>
+        <div class="path-tools">
+          <button id="btnBarUp" class="mini" title="书签条整体上移 3px。不同窗口尺寸/DPI 下位置可能有偏差，用它校准。">上移</button>
+          <button id="btnBarDown" class="mini" title="书签条整体下移 3px。">下移</button>
+          <button id="btnBarReset" class="mini" title="回到默认位置（dy=519，这台机器的实际位置）。">复位</button>
+        </div>
+        <div class="path-tools">
+          <button id="btnBarRecal" class="mini" title="在 AU 内存里重新找一遍「选区 / 视图」记录并替换旧地址。换文档、重启 AU 之后书签条或「跟随 AU 编辑」不跟手时点一下；正常情况下会自动重定位，这里只是应急。">重新校准</button>
+          <span id="recalHint" class="path-hint">读不到选区/视图时点</span>
+        </div>
+        <input id="inpBarDy" type="hidden" value="519">
+      </section>
+
+      <section class="settings paths">
+        <div class="group-title">语音识别模型包（外置整合包，安装后自行选择接入）</div>
+        <div class="path-row">
+          <span class="path-label" title="选择「语音识别模型包」根目录：内部含 python\python.exe、asr_engine\crispasr.dll 与 models\（Qwen3-ASR 0.6B Q8、SenseVoice Small Q8、SPX Aligner）。路径必须为纯英文（不能含中文），否则识别引擎打不开文件。">模型包目录</span>
+          <input id="inpPackRoot" type="text" placeholder="选择语音识别模型包目录（纯英文路径，如 C:/Speech-Model-Pack）">
+          <button class="mini pick" data-target="inpPackRoot" title="选择语音识别模型包目录">浏览</button>
+        </div>
+        <div class="path-tools">
+          <button id="btnCheckModels" class="mini" title="检查模型包内 Python、识别引擎 DLL、两个 ASR 模型与 SPX Aligner 是否齐全">检测模型包</button>
+          <span id="modelHint" class="path-hint"></span>
+        </div>
+      </section>
+
+      <section class="settings ai">
+        <div class="group-title">AI 纠错（DeepSeek）</div>
+        <label class="chk" title="点「AI 纠错」时，把时间戳文本和标准文稿一起发给大模型，让它改错字、标出重复补录。">启用 AI 纠错
+          <input id="chkAI" type="checkbox" checked>
+        </label>
+        <label title="接口地址；DeepSeek 官方是 https://api.deepseek.com（也兼容任何 OpenAI 风格的 /chat/completions 服务）。">接口地址
+          <input id="inpApiBase" type="text" placeholder="https://api.deepseek.com">
+        </label>
+        <label title="模型名，DeepSeek 一般用 deepseek-chat。">模型
+          <input id="inpApiModel" type="text" placeholder="deepseek-chat">
+        </label>
+        <label title="你的 API Key，保存在插件根目录 settings.json（明文）。">API Key
+          <input id="inpApiKey" type="password" placeholder="sk-...">
+        </label>
+        <label title="每次请求送给模型的句子条数；句子特别多时可以调大，网络不稳时调小。">每批句数
+          <input id="inpAiBatch" type="number" min="10" max="80" step="10" value="40">
+        </label>
+      </section>
+
+      <section class="settings">
+        <div class="group-title">缓存清理（out/）</div>
+        <label class="chk" title="开启后，面板每 6 小时检查一次 out/，删掉超过保留天数的导出音频、中间 json/srt 和日志。运行态文件（state.txt、panel_*.json 等）和 backup/ 里的剪前备份不删；当前打开的音频的产出目录整个跳过。">
+          自动清理缓存
+          <input id="chkClean" type="checkbox" checked>
+        </label>
+        <label title="out/ 里的产物保留多少天（1–90）：只有超过这个天数的文件才会被删。">
+          保留
+          <input id="inpCleanDays" type="number" min="1" max="90" step="1" value="7"> 天
+        </label>
+        <div class="path-tools" style="display:flex;gap:8px;align-items:center;margin-top:6px">
+          <button id="btnCleanNow" class="mini" title="立刻按当前保留天数清理一次 out/，结果写进下面的日志。">立即清理</button>
+          <span id="cleanHint" class="path-hint">默认保留 7 天</span>
+        </div>
+      </section>
+
+      <div class="page-foot">这些设置点一下就会存进插件根目录的 settings.json，重载面板后仍然生效。（主界面上的标准文稿路径不记忆）</div>
+    </div>
+  </div>
+
+  <script src="js/root.js"></script>
+  <script src="js/CSInterface.js"></script>
+  <script src="js/cleanup.js"></script>
+  <script src="js/csv.js"></script>
+  <script src="js/panel.js"></script>
+</body>
+</html>
