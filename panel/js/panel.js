@@ -474,7 +474,21 @@
       btn.textContent = "预热对齐模型";
     }
   }
+  function touchSpxOwner() {
+    try {
+      if (typeof process === "undefined" || !process.pid) { return; }
+      var ports = [17893, 17894];
+      for (var i = 0; i < ports.length; i++) {
+        var x = new XMLHttpRequest();
+        x.open("POST", "http://127.0.0.1:" + ports[i] + "/owner", true);
+        x.timeout = 1200;
+        x.setRequestHeader("Content-Type", "application/json");
+        x.send(JSON.stringify({ pid: process.pid }));
+      }
+    } catch (eT) { }
+  }
   function refreshSpxWarmUI() {
+    touchSpxOwner();
     var got = { a: null, b: null, n: 0 };
     function done() {
       got.n++;
@@ -512,7 +526,7 @@
     log("[预热 SPX] 正在加载 SPX Aligner 到常驻后台（device=" + dev + "）…");
     var helper = ROOT + "/asr/spx_refine.py";
     var args = ["-X", "utf8", helper, "--warm", "--model", inf.root + "/models/spx-aligner",
-                "--device", dev, "--quality", "fast"];
+                "--device", dev, "--quality", "fast", "--owner-pid", String(typeof process !== "undefined" && process.pid || 0)];
     var outBuf = "", errBuf = "", done = false;
     var child;
     try {
