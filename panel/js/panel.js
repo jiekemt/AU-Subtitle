@@ -516,7 +516,9 @@
     var outBuf = "", errBuf = "", done = false;
     var child;
     try {
-      child = node.cp.spawn(inf.py, args, { windowsHide: true });
+      var warmPy = inf.py;
+      try { var wpy = inf.py.replace(/python\.exe$/i, "pythonw.exe"); if (wpy !== inf.py && node.fs && node.fs.existsSync(wpy)) { warmPy = wpy; } } catch (eP) { }
+      child = node.cp.spawn(warmPy, args, { windowsHide: true });
     } catch (e) {
       _spxWarmBusy = false;
       if (btn) { btn.disabled = false; btn.textContent = "预热对齐模型"; }
@@ -2129,7 +2131,7 @@
     await new Promise(function (resolve) {
       var child;
       try {
-        child = node.cp.spawn(pyExe, args, { env: env });
+        child = node.cp.spawn(pyExe, args, { env: env, windowsHide: true });
       } catch (e) {
         log("启动失败：" + (e && e.message ? e.message : e));
         resolve();
